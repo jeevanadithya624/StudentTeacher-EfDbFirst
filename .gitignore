@@ -1,0 +1,13 @@
+bin/
+obj/
+node_modules/
+.vs/
+*.user
+Api/wwwroot/*
+!Api/wwwroot/.gitkeep
+
+# Local configuration
+Api/appsettings.json
+Api/appsettings.Development.json
+.env
+.env.*
