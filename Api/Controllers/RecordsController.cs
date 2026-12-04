@@ -30,7 +30,7 @@ public class RecordsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        try { return Ok(await _repo.GetAllAsync()); }
+        try { return Ok((await _repo.GetAllAsync()).Select(RecordResponse.From)); }
         catch (Exception ex) when (ex is SqlException or DbUpdateException) { return DbError(ex); }
     }
 
@@ -41,34 +41,35 @@ public class RecordsController : ControllerBase
         try
         {
             var record = await _repo.GetByIdAsync(id);
-            return record is null ? NotFound() : Ok(record);
+            return record is null ? NotFound() : Ok(RecordResponse.From(record));
         }
         catch (Exception ex) when (ex is SqlException or DbUpdateException) { return DbError(ex); }
     }
 
     [HttpPost]
     [Authorize(Roles = "Teacher")]
-    public async Task<IActionResult> Create([FromBody] Record? record)
+    public async Task<IActionResult> Create([FromBody] RecordRequest? request)
     {
-        if (record is null || string.IsNullOrWhiteSpace(record.Title))
+        if (request is null || string.IsNullOrWhiteSpace(request.Title))
             return BadRequest(new { message = "Title is required." });
         try
         {
+            var record = new Record { Title = request.Title, Description = request.Description };
             record.Id = await _repo.CreateAsync(record);
-            return CreatedAtAction(nameof(GetById), new { id = record.Id }, record);
+            return CreatedAtAction(nameof(GetById), new { id = record.Id }, RecordResponse.From(record));
         }
         catch (Exception ex) when (ex is SqlException or DbUpdateException) { return DbError(ex); }
     }
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Teacher")]
-    public async Task<IActionResult> Update(int id, [FromBody] Record? record)
+    public async Task<IActionResult> Update(int id, [FromBody] RecordRequest? request)
     {
-        if (id <= 0 || record is null || string.IsNullOrWhiteSpace(record.Title))
+        if (id <= 0 || request is null || string.IsNullOrWhiteSpace(request.Title))
             return BadRequest(new { message = "Invalid id or record." });
         try
         {
-            record.Id = id;
+            var record = new Record { Id = id, Title = request.Title, Description = request.Description };
             return await _repo.UpdateAsync(record) ? NoContent() : NotFound();
         }
         catch (Exception ex) when (ex is SqlException or DbUpdateException) { return DbError(ex); }

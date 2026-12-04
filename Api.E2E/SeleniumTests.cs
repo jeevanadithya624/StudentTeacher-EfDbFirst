@@ -326,6 +326,9 @@ public class SeleniumTests : BrowserTest
 
         JavaScriptClick(deleteButton);
 
+        // The app asks for confirmation before deleting.
+        Click("#confirmDelete");
+
         // Wait for the row to disappear without using stale elements.
         WaitForRecordRemoval(edited);
 
@@ -400,5 +403,64 @@ public class SeleniumTests : BrowserTest
         Driver.Navigate().Refresh();
 
         Find("#loginEmail");
+    }
+
+    // 6. New UI features ----------------------------------------------------
+
+    [Fact]
+    public void Search_FiltersRecordsByTitle()
+    {
+        Login(StudentEmail, StudentPassword);
+
+        SetReactInputValue("#searchInput", "algebra");
+
+        Wait.Until(d => d.FindElements(By.CssSelector("tr.record-row")).Count == 1);
+        Assert.Equal("Algebra", Find("tr.record-row .rec-title").Text);
+
+        SetReactInputValue("#searchInput", "zzz-no-match");
+        Wait.Until(d => d.FindElements(By.CssSelector("tr.record-row")).Count == 0);
+        Assert.Contains("No records match", Find("#emptyState").Text);
+    }
+
+    [Fact]
+    public void Profile_ShowsLoggedInUsersDetails()
+    {
+        Login(StudentEmail, StudentPassword);
+
+        Click("#navProfile");
+
+        Assert.Equal(StudentEmail, Find("#profileEmail").Text);
+        Assert.Equal("Student", Find("#profileRole").Text);
+    }
+
+    [Fact]
+    public void ThemeToggle_SwitchesTheme_AndSurvivesRefresh()
+    {
+        Login(TeacherEmail, TeacherPassword);
+        var js = (IJavaScriptExecutor)Driver;
+        const string readTheme = "return document.documentElement.dataset.theme;";
+
+        var before = (string)js.ExecuteScript(readTheme)!;
+        Click("#themeToggle");
+        var after = (string)js.ExecuteScript(readTheme)!;
+        Assert.NotEqual(before, after);
+
+        Driver.Navigate().Refresh();
+        Find("#logout");
+        Assert.Equal(after, (string)js.ExecuteScript(readTheme)!);
+    }
+
+    [Fact]
+    public void Teacher_Delete_CanBeCancelled_FromConfirmDialog()
+    {
+        Login(TeacherEmail, TeacherPassword);
+        var before = Driver.FindElements(By.CssSelector("tr.record-row")).Count;
+
+        Click(".delete-btn");
+        Find("#confirmDialog");
+        Click("#cancelDelete");
+
+        Wait.Until(d => d.FindElements(By.Id("confirmDialog")).Count == 0);
+        Assert.Equal(before, Driver.FindElements(By.CssSelector("tr.record-row")).Count);
     }
 }

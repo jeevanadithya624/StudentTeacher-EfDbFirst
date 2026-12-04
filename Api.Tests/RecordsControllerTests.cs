@@ -35,7 +35,7 @@ public class RecordsControllerTests
         var result = await CreateSut().GetAll();
         // Assert
         var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.Equal(2, ((IEnumerable<Record>)ok.Value!).Count());
+        Assert.Equal(2, ((IEnumerable<RecordResponse>)ok.Value!).Count());
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class RecordsControllerTests
         _repo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Record { Id = 1, Title = "A" });
         var result = await CreateSut().GetById(1);
         var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.Equal("A", ((Record)ok.Value!).Title);
+        Assert.Equal("A", ((RecordResponse)ok.Value!).Title);
     }
 
     [Fact]
@@ -69,9 +69,9 @@ public class RecordsControllerTests
     public async Task Create_ValidRecord_ReturnsCreatedAtAction_WithNewId()
     {
         _repo.Setup(r => r.CreateAsync(It.IsAny<Record>())).ReturnsAsync(7);
-        var result = await CreateSut().Create(new Record { Title = "New" });
+        var result = await CreateSut().Create(new RecordRequest { Title = "New" });
         var created = Assert.IsType<CreatedAtActionResult>(result);
-        Assert.Equal(7, ((Record)created.Value!).Id);
+        Assert.Equal(7, ((RecordResponse)created.Value!).Id);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class RecordsControllerTests
     [InlineData("   ")]
     public async Task Create_BlankTitle_ReturnsBadRequest(string title)
     {
-        var result = await CreateSut().Create(new Record { Title = title });
+        var result = await CreateSut().Create(new RecordRequest { Title = title });
         Assert.IsType<BadRequestObjectResult>(result);
         _repo.Verify(r => r.CreateAsync(It.IsAny<Record>()), Times.Never);
     }
@@ -94,7 +94,7 @@ public class RecordsControllerTests
     public async Task Create_SqlException_Returns500()
     {
         _repo.Setup(r => r.CreateAsync(It.IsAny<Record>())).ThrowsAsync(MakeSqlException());
-        var result = await CreateSut().Create(new Record { Title = "X" });
+        var result = await CreateSut().Create(new RecordRequest { Title = "X" });
         Assert.Equal(500, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
@@ -103,7 +103,7 @@ public class RecordsControllerTests
     public async Task Update_Existing_ReturnsNoContent_AndUsesRouteId()
     {
         _repo.Setup(r => r.UpdateAsync(It.IsAny<Record>())).ReturnsAsync(true);
-        var result = await CreateSut().Update(3, new Record { Id = 999, Title = "Edited" });
+        var result = await CreateSut().Update(3, new RecordRequest { Title = "Edited" });
         Assert.IsType<NoContentResult>(result);
         _repo.Verify(r => r.UpdateAsync(It.Is<Record>(x => x.Id == 3)), Times.Once);
     }
@@ -112,13 +112,23 @@ public class RecordsControllerTests
     public async Task Update_Missing_ReturnsNotFound()
     {
         _repo.Setup(r => r.UpdateAsync(It.IsAny<Record>())).ReturnsAsync(false);
-        Assert.IsType<NotFoundResult>(await CreateSut().Update(3, new Record { Title = "T" }));
+        Assert.IsType<NotFoundResult>(await CreateSut().Update(3, new RecordRequest { Title = "T" }));
     }
 
     [Fact]
     public async Task Update_NullRecord_ReturnsBadRequest()
     {
         Assert.IsType<BadRequestObjectResult>(await CreateSut().Update(3, null));
+    }
+
+    [Fact]
+    public async Task Create_MapsRequestToEntity_AndReturnsResponseDto()
+    {
+        _repo.Setup(r => r.CreateAsync(It.IsAny<Record>())).ReturnsAsync(9);
+        var result = await CreateSut().Create(new RecordRequest { Title = "T", Description = "D" });
+        var dto = Assert.IsType<RecordResponse>(Assert.IsType<CreatedAtActionResult>(result).Value);
+        Assert.Equal((9, "T", "D"), (dto.Id, dto.Title, dto.Description));
+        _repo.Verify(r => r.CreateAsync(It.Is<Record>(x => x.Title == "T" && x.Description == "D")), Times.Once);
     }
 
     // ---------- DELETE ----------
@@ -155,7 +165,7 @@ public class RecordsControllerTests
     public async Task Create_DbUpdateException_Returns500()
     {
         _repo.Setup(r => r.CreateAsync(It.IsAny<Record>())).ThrowsAsync(new DbUpdateException("save failed"));
-        var result = await CreateSut().Create(new Record { Title = "X" });
+        var result = await CreateSut().Create(new RecordRequest { Title = "X" });
         Assert.Equal(500, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
@@ -163,7 +173,7 @@ public class RecordsControllerTests
     public async Task Update_DbUpdateException_Returns500()
     {
         _repo.Setup(r => r.UpdateAsync(It.IsAny<Record>())).ThrowsAsync(new DbUpdateException("save failed"));
-        var result = await CreateSut().Update(1, new Record { Title = "X" });
+        var result = await CreateSut().Update(1, new RecordRequest { Title = "X" });
         Assert.Equal(500, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 

@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
-namespace Api.DbFirstVerification.Models;
+namespace Api.Models;
 
 public partial class User
 {

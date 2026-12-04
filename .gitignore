@@ -5,3 +5,18 @@ node_modules/
 *.user
 Api/wwwroot/*
 !Api/wwwroot/.gitkeep
+
+# Local configuration
+Api/appsettings.json
+Api/appsettings.Development.json
+.env
+.env.*
+# Local secrets and environment files
+**/appsettings.Development.json
+.env
+.env.*
+!.env.example
+
+# Visual Studio and generated files
+.vscode/
+TestResults/

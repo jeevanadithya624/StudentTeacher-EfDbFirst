@@ -56,7 +56,7 @@ public class RecordRepositoryTests
         var repo = new RecordRepository(db);
         await repo.CreateAsync(new Record { Title = "A" });
         await repo.CreateAsync(new Record { Title = "B" });
-        var all = (await repo.GetAllAsync()).ToList(); // includes seeded rows
+        var all = (await repo.GetAllAsync()).ToList();
         var ids = all.Select(r => r.Id).ToList();
         Assert.Equal(ids.OrderBy(i => i), ids);
         Assert.Contains(all, r => r.Title == "A");
