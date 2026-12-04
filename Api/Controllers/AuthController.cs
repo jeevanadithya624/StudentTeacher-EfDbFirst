@@ -35,7 +35,7 @@ public class AuthController : ControllerBase
 
             var user = new User
             {
-                Name = req.Name, Dob = req.Dob, Designation = req.Designation,
+                Name = req.Name, Dob = DateOnly.FromDateTime(req.Dob), Designation = req.Designation,
                 Email = req.Email, PasswordHash = PasswordHasher.Hash(req.Password)
             };
             user.Id = await _users.CreateAsync(user);

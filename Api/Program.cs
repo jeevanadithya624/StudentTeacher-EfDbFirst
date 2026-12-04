@@ -16,24 +16,27 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
 var jwt = builder.Configuration.GetSection("Jwt");
+var jwtKey = jwt["Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 bytes. Set it outside source control, e.g. " +
+        "'dotnet user-secrets set \"Jwt:Key\" \"<random 32+ character value>\"' (run in the Api folder) " +
+        "or the environment variable Jwt__Key.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true, ValidateAudience = true,
         ValidateLifetime = true, ValidateIssuerSigningKey = true,
         ValidIssuer = jwt["Issuer"], ValidAudience = jwt["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!)),
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
         RoleClaimType = ClaimTypes.Role
     });
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Apply pending migrations (creates the database on first run)
-using (var scope = app.Services.CreateScope())
-{
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-}
+// DB First: the database already exists (see Database/01_create_database.sql).
+// The API never creates or changes the schema.
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

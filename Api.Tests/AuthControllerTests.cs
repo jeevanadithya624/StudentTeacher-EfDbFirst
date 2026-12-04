@@ -32,7 +32,7 @@ public class AuthControllerTests
         var result = await CreateSut().Register(Req());
 
         Assert.Equal(201, Assert.IsType<ObjectResult>(result).StatusCode);
-        _users.Verify(u => u.CreateAsync(It.Is<User>(x => x.PasswordHash != "secret123" && x.PasswordHash.Contains('.'))), Times.Once);
+        _users.Verify(u => u.CreateAsync(It.Is<User>(x => x.PasswordHash != "secret123" && x.PasswordHash.Contains('.') && x.Dob == new DateOnly(2004, 1, 1))), Times.Once);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class AuthControllerTests
     public async Task Me_ValidToken_ReturnsProfile()
     {
         _users.Setup(u => u.GetByEmailAsync("t@test.com"))
-              .ReturnsAsync(new User { Id = 7, Name = "Test", Email = "t@test.com", Designation = "Teacher", Dob = new DateTime(1990, 5, 20) });
+              .ReturnsAsync(new User { Id = 7, Name = "Test", Email = "t@test.com", Designation = "Teacher", Dob = new DateOnly(1990, 5, 20) });
 
         var result = await CreateSutFor(new Claim(ClaimTypes.Email, "t@test.com")).Me();
 
