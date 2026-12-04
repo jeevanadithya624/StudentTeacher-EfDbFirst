@@ -12,7 +12,12 @@ export const authService = {
     const { data } = await http.post('/auth/register', payload);
     return data;
   },
-  logout() { localStorage.clear(); },
+  async getProfile() {
+    const { data } = await http.get('/auth/me');
+    return data;
+  },
+  // Only the session keys are removed so preferences such as the theme survive logout.
+  logout() { ['token', 'role', 'name'].forEach((k) => localStorage.removeItem(k)); },
   isLoggedIn() { return !!localStorage.getItem('token'); },
   getRole() { return localStorage.getItem('role'); },
   getName() { return localStorage.getItem('name'); },

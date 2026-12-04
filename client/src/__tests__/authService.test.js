@@ -32,10 +32,18 @@ describe('authService', () => {
     expect(authService.isTeacher()).toBe(false);
   });
 
-  test('logout clears the session', async () => {
+  test('logout clears the session but keeps the theme preference', async () => {
     localStorage.setItem('token', 'jwt');
+    localStorage.setItem('theme', 'dark');
     authService.logout();
     expect(authService.isLoggedIn()).toBe(false);
+    expect(localStorage.getItem('theme')).toBe('dark');
+  });
+
+  test('getProfile calls /auth/me and returns the data', async () => {
+    http.get.mockResolvedValue({ data: { email: 'a@b.com', role: 'Teacher' } });
+    await expect(authService.getProfile()).resolves.toEqual({ email: 'a@b.com', role: 'Teacher' });
+    expect(http.get).toHaveBeenCalledWith('/auth/me');
   });
 
   test('errorMessage falls back when the error has no server message', () => {

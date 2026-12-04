@@ -35,4 +35,19 @@ describe('LoginForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
     expect(onLoggedIn).not.toHaveBeenCalled();
   });
+
+  test('Show/Hide toggles the password field type', async () => {
+    render(<LoginForm onLoggedIn={jest.fn()} />);
+    const input = screen.getByLabelText('Password');
+    expect(input).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: /show password/i }));
+    expect(input).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: /hide password/i }));
+    expect(input).toHaveAttribute('type', 'password');
+  });
+
+  test('shows a notice passed in by the app (e.g. after registering)', () => {
+    render(<LoginForm onLoggedIn={jest.fn()} notice="Account created. Please sign in." />);
+    expect(screen.getByRole('status')).toHaveTextContent('Account created');
+  });
 });
